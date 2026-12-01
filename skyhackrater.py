@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from collections import defaultdict
-
+import os
 category_weights = {
     "gameplay": 2.0,
     "technical": 1.5,
@@ -10,7 +10,37 @@ category_weights = {
     "visuals": 1.25
 }
 
-print("Version 1.0.1")
+clear = lambda: os.system("cls||clear")
+
+def calculate_score() -> str:
+    if max_score_nobono > 0:
+        # grades
+        score = (score_earned / max_score_nobono)*100
+        if score == 100: grade = "EX+"
+        elif score >= 98: grade = "EX"
+        elif score >= 95: grade = "SS"
+        elif score >= 92: grade = "S"
+        elif score >= 85: grade = "A"
+        elif score >= 75: grade = "B"
+        elif score >= 60: grade = "C"
+        elif score >= 50: grade = "D"
+        elif score >= 30: grade = "E"
+        else: grade = "F"
+
+        modifier = ""
+        if (old_max / max_score_nobono) < 0.7:modifier = "?"
+        elif bonus_score > 0:
+            b_ratio = bonus_earned / bonus_score
+            if b_ratio >= 0.7: modifier = "+"
+            elif b_ratio <= 0.3: modifier = "-"
+
+
+        final_rank = f"{score_earned} (+{bonus_earned}) | {grade}{modifier}"
+
+        return final_rank
+
+    else:
+        return "No Rank Yet."
 
 class Question:
     def __init__(self, question:str, type:list[str], category:str, inverse=False, exclude_if_wip=False, 
@@ -113,8 +143,7 @@ questions: list[Question] = [
     Question("Are dungeon names / boss room names proper location names\ni.e., no \"TPBoss1\" / \"Beach Boss\"?",
              ["all"],
              "technical",
-             exclude_if_wip=True,
-             inverse=True),
+             exclude_if_wip=True),
 
     Question("Are transitions unclean / glitchy?",
              ["all"],
@@ -425,8 +454,7 @@ questions: list[Question] = [
              "gameplay"),
 ]
 
-print(len(questions))
-
+\
 # check if questions valid
 ex:bool = False
 
@@ -438,7 +466,7 @@ for q in questions:
 if ex:
     exit(1)
 
-# prompt user to select game type
+"""Start of the logic"""
 
 hack_type:str = "mixed"
 wip:bool = False
@@ -446,37 +474,21 @@ wip:bool = False
 while True:
 
     print("\n--- PMD Sky Hack Rating Tool ---")
-    print(f"Current Hack Type: {hack_type} | WIP?: {wip}")
-    print("[1] Change Type")
-    print("[2] Change WIP Status")
-    print("[3] Start!")
+    print("| Version 1.0.2")
+    print(f"| Questions Loaded: {len(questions)}")
+    print("--- --- --- --- --- --- --- ---\n")
+
+
+    print("[1] Start!")
+    print("[2] Exit")
 
     inp:str = input("Make a selection: ")
 
-    if inp == "3": break
-    elif inp == "1":
-        print("\n--- Change Type ---")
-        print("[1] Story")
-        print("[2] Mixed (Base)")
-        print("[3] Back")
-        inp = input("Make a selection: ")
-        if inp == "1":
-            hack_type = "story"
-        elif inp == "2":
-            hack_type = "mixed"
-        else: continue
+    if inp == "1": break
     elif inp == "2":
-        print("\n--- Change WIP Status ---")
-        print("[1] WIP")
-        print("[2] Finished")
-        print("[3] Back")
-        inp = input("Make a selection: ")
-        if inp == "1":
-            wip = True
-        elif inp == "2":
-            wip = False
-        else: continue
+        exit(0)
 
+    clear()
 
 
 # calculate max score
@@ -484,6 +496,8 @@ while True:
 max_score_nobono:float = 0
 
 bonus_score:float = 0
+
+q_count:int = len(questions)
 
 for q in questions:
 
@@ -513,11 +527,16 @@ cat_max:dict = defaultdict(float)
 # k for kinda (half points)
 # na for not applicable
 
-for q in questions:
+# any other input counts it as no
+
+for i, q in enumerate(questions):
 
     if not q.ask(hack_type, wip): continue
 
-    print("-----------------------")
+    clear()
+
+    print(f"--- Question {i+1} (of {q_count }) ---")
+    print(f"| Current Score: {calculate_score()}\n")
 
     weight = category_weights[q.category]
 
@@ -536,11 +555,14 @@ for q in questions:
             if q.inverse:
                 if ans == "k":
                     bonus_earned += (weight / 2)
+
                 if ans == "n":
                     bonus_earned += weight
+
             else:
                 if ans == "k":
                     bonus_earned += (weight / 2)
+
                 if ans == "y":
                     bonus_earned += weight
             continue
@@ -568,7 +590,11 @@ for q in questions:
         cat_max[q.category] += weight
         continue
     else:
+        # Not applicable
         max_score_nobono -= weight
+
+"""Score Calculation"""
+
 
 if max_score_nobono > 0:
     # grades
@@ -593,6 +619,8 @@ if max_score_nobono > 0:
 
 
     final_rank = f"{grade}{modifier}"
+
+    clear()
 
     print("-----------------------")
     print(f"Final Score: {score_earned:.2f} / {max_score_nobono:.2f} ({score:.2f}%)")
@@ -688,4 +716,4 @@ Unable to provide HTML.
             exit(1)
 
 else:
-    print("All questions answered as N/A... cannot get grade")
+    print("All questions answered as N/A... cannot get grade.")
